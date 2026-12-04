@@ -154,3 +154,5 @@ def run(params):
 	if(not params.keep_temp):
 		os.system('rm -r ' + params.output + '/Output/Intermediate/SF_Diamond')
 
+	os.system('python Scripts/CountTaxonOccurence.py -i ' + params.output + '/Output/Pre-Guidance/')
+	os.system('mv Pre-Guidance_TaxonOccurrence.csv ' + params.output + '/Output/')
