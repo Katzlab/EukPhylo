@@ -28,7 +28,7 @@
 #Dependencies
 import os, sys, re
 from Bio import SeqIO
-
+import csv
 #Called in eukphylo.py and contamination.py
 def run(params):
 
@@ -54,6 +54,22 @@ def run(params):
 
 		guidance_input = params.output + '/Output/Intermediate/Guidance/Input/'
 		os.system('cp -r ' + preguidance_path + '/* ' + guidance_input)
+		
+		#nseqs_check in Pre-Guidance files before guidance
+		ogs_to_exclude = []
+		columns_to_sum = ['Am', 'Ba', 'Za', 'EE', 'Pl', 'Op', 'Ex', 'Sr']
+		with open(params.output + '/Output/Pre-Guidance_TaxonOccurrence.csv', 'r') as csvfile:
+			reader = csv.DictReader(csvfile)
+			header = next(reader)  # Skip header
+			for row in reader:
+				og = row['']
+				total = sum(int(row[col]) for col in columns_to_sum)
+
+				if total > 2000:
+					ogs_to_exclude.append(og)
+		with open('OGs_greater_than_2000.txt', 'w') as outfile:
+			for og in ogs_to_exclude:
+				outfile.write(og + '\n')
 
 		guidance_removed_file = open(params.output + '/Output/GuidanceRemovedSeqs.txt', 'w')
 		guidance_removed_file.write('Sequence\tScore\n')
@@ -68,12 +84,12 @@ def run(params):
 				too_many_seqs = True
 				#Print if OG has > 2000 seqs
 				guidance_log = open(params.output + '/Output/GuidanceLog.txt', 'w')
-				guidance_log.write(file + ' has more than 2000 seqs.\nStopping run')
+				guidance_log.write(file + ' has more than 2000 seqs.\nStopping run.')
+				guidance_log.close()
 				print(file + 'has more than 2000 seqs')
-				print('Do you want to run this?')
 				print('Stopping run.')
-				break
-
+				sys.exit('SYSTEM ERROR: Maximum sequence limit (2000) exceeded. Check OGs_greater_than_2000.txt file. ')
+			
 		if too_many_seqs and not params.allow_large_files:
 			return False
 
@@ -102,7 +118,7 @@ def run(params):
 					mafft_alg = 'auto'
 
 				#For Guidance v2.1 (2025 version) on the grid ... COMMENT OUT THE FOLLOWING LINE IF USING v2.0.2
-				os.system('python ' + params.guidance_path + '/script/guidance_main.py --seqFile ' + guidance_input + '/' + file + ' --msaProgram MAFFT --seqType aa --outDir ' + tax_guidance_outdir + ' --seqCutoff ' + str(params.seq_cutoff) + ' --colCutoff ' + str(params.col_cutoff) + " --outOrder as_input --bootstraps 10 --MSA_Param '\\--" + mafft_alg + " --maxiterate 1000 --thread " + str(params.guidance_threads) + " --bl 62 --anysymbol' > " + params.output + '/Output/Intermediate/Guidance/Output/' + file[:10] + '/log.txt')
+				#os.system('python ' + params.guidance_path + '/script/guidance_main.py --seqFile ' + guidance_input + '/' + file + ' --msaProgram MAFFT --seqType aa --outDir ' + tax_guidance_outdir + ' --seqCutoff ' + str(params.seq_cutoff) + ' --colCutoff ' + str(params.col_cutoff) + " --outOrder as_input --bootstraps 10 --MSA_Param '\\--" + mafft_alg + " --maxiterate 1000 --thread " + str(params.guidance_threads) + " --bl 62 --anysymbol' > " + params.output + '/Output/Intermediate/Guidance/Output/' + file[:10] + '/log.txt')
 
 				#For Guidance v2.0.2 (origin version in PhyloTol6). UNCOMMENT THE FOLLOWING LINE IF USING v2.0.2
 				#os.system('Scripts/guidance.v2.02/www/Guidance/guidance.pl --seqFile ' + guidance_input + '/' + file + ' --msaProgram MAFFT --seqType aa --outDir ' + tax_guidance_outdir + ' --seqCutoff ' + str(params.seq_cutoff) + ' --colCutoff ' + str(params.col_cutoff) + " --outOrder as_input --bootstraps 10 --MSA_Param '\\--" + mafft_alg + " --maxiterate 1000 --thread " + str(params.guidance_threads) + " --bl 62 --anysymbol' > " + params.output + '/Output/Intermediate/Guidance/Output/' + file[:10] + '/log.txt')
@@ -111,7 +127,7 @@ def run(params):
 				#os.system('python3 /work/pi_lkatz_smith_edu/Guidance/guidance_Linux/script/guidance_main.py --seqFile ' + guidance_input + '/' + file + ' --msaProgram MAFFT --seqType aa --outDir ' + tax_guidance_outdir + ' --seqCutoff ' + str(params.seq_cutoff) + ' --colCutoff ' + str(params.col_cutoff) + " --outOrder as_input --bootstraps 10 --MSA_Param '\\--" + mafft_alg + " --maxiterate 1000 --thread " + str(params.guidance_threads) + " --bl 62 --anysymbol' > " + params.output + '/Output/Intermediate/Guidance/Output/' + file[:10] + '/log.txt')
 
 				#For Smith College Grid users, use the following line and comment about the others:
-				#os.system('python /gridapps/software/Guidance_mid/2.1b-foss-2023a/bin/script/guidance_main.py --seqFile ' + guidance_input + '/' + file + ' --msaProgram MAFFT --seqType aa --outDir ' + tax_guidance_outdir + ' --seqCutoff ' + str(params.seq_cutoff) + ' --colCutoff ' + str(params.col_cutoff) + " --outOrder as_input --bootstraps 10 --MSA_Param '\\--" + mafft_alg + " --maxiterate 1000 --thread " + str(params.guidance_threads) + " --bl 62 --anysymbol' > " + params.output + '/Output/Intermediate/Guidance/Output/' + file[:10] + '/log.txt')
+				os.system('python /gridapps/software/Guidance_mid/2.1b-foss-2023a/bin/script/guidance_main.py --seqFile ' + guidance_input + '/' + file + ' --msaProgram MAFFT --seqType aa --outDir ' + tax_guidance_outdir + ' --seqCutoff ' + str(params.seq_cutoff) + ' --colCutoff ' + str(params.col_cutoff) + " --outOrder as_input --bootstraps 10 --MSA_Param '\\--" + mafft_alg + " --maxiterate 1000 --thread " + str(params.guidance_threads) + " --bl 62 --anysymbol' > " + params.output + '/Output/Intermediate/Guidance/Output/' + file[:10] + '/log.txt')
 
 				#Checking for a sequence score file; if not available, Guidance failed.
 				if os.path.isfile(tax_guidance_outdir + '/MSA.MAFFT.Guidance2_res_pair_seq.scr_with_Names'):
@@ -199,6 +215,9 @@ def run(params):
 								os.system('mv ' + tax_guidance_outdir + '/' + gdir_file + ' ' + tax_guidance_outdir + '/' + file.split('.')[0].split('_preguidance')[0] + '_' + gdir_file + '.aln')
 							else:
 								os.system('mv ' + tax_guidance_outdir + '/' + gdir_file + ' ' + tax_guidance_outdir + '/' + file.split('.')[0].split('_preguidance')[0] + '_' + gdir_file)
+
+		os.system('python Scripts/CountTaxonOccurence.py -i ' + params.output + '/Output/Guidance/')
+		os.system('mv Guidance_TaxonOccurrence.csv ' + params.output + '/Output/')
 
 		guidance_removed_file.close()
 		return True
